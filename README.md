@@ -197,6 +197,7 @@ lca-python-learning-path/
 |---|---|
 | `python: command not found` | On macOS/Linux use `python3`. On Windows, reinstall Python and tick **"Add Python to PATH"**. |
 | `ModuleNotFoundError: No module named 'pytest'` | Your virtual environment isn't active. Run `source .venv/bin/activate` (or the Windows equivalent). |
+| `check_setup.py` says "not in a virtual environment" even though `(.venv)` is showing | A shell **alias** is overriding `python`. Run `type python`: if it says "aliased to …", use `.venv/bin/python` explicitly or remove the alias from `~/.zshrc` / `~/.bashrc`. |
 | `ModuleNotFoundError: No module named 'lookup'` (or `calc`, …) | Run `pytest` from **inside** the lesson folder: `cd lessons/01_factor_lookup`. |
 | `FileNotFoundError: ... emission_factors.csv` | Don't move the lesson files. Paths are built relative to the repo. |
 | Tests in lesson 7 are slow or fail | They shouldn't touch the internet. Check you didn't remove the fake `session=` arguments. |
