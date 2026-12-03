@@ -1,0 +1,24 @@
+# Continuous integration: every push to the `solutions` branch runs all lesson
+# tests on several Python versions. (On `main` the tests are SUPPOSED to fail:
+# they're the exercises, so CI only checks the reference solutions.)
+name: solutions-tests
+
+on:
+  push:
+    branches: [solutions]
+  pull_request:
+    branches: [solutions]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -r requirements.txt
+      - run: python scripts/run_all_tests.py

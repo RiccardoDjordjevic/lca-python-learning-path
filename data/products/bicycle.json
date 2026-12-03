@@ -1,0 +1,16 @@
+{
+  "name": "Bicycle",
+  "functional_unit": "1 steel-frame city bicycle, delivered to a UK customer",
+  "materials": [
+    {"type": "steel", "kg": 9.0},
+    {"type": "aluminium", "kg": 1.5},
+    {"type": "rubber_tyres", "kg": 1.2},
+    {"type": "plastic_average", "kg": 0.8},
+    {"type": "cardboard", "kg": 2.0}
+  ],
+  "transport": [
+    {"mode": "container_ship", "km": 19000, "description": "Taiwan to UK port"},
+    {"mode": "truck", "km": 350, "description": "port to warehouse"},
+    {"mode": "van", "km": 30, "description": "home delivery"}
+  ]
+}

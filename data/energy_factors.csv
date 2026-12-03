@@ -1,0 +1,2 @@
+energy,unit,kg_co2e_per_unit,source_name,source
+electricity_uk,kWh,0.177,"UK electricity, generation (annual average)",UK DESNZ GHG Conversion Factors 2025 (OGL v3.0)

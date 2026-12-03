@@ -1,0 +1,4 @@
+# Install with:  pip install -r requirements.txt
+pytest>=7.0        # running tests (lesson 1 onward)
+requests>=2.28     # calling web APIs (lesson 7 onward)
+openpyxl>=3.1      # only for scripts/build_factors.py (rebuilding the data)

@@ -1,0 +1,13 @@
+{
+  "name": "T-shirt",
+  "functional_unit": "1 cotton-blend T-shirt, delivered to a UK shop",
+  "materials": [
+    {"type": "textiles", "kg": 0.18},
+    {"type": "plastic_film", "kg": 0.01},
+    {"type": "cardboard", "kg": 0.02}
+  ],
+  "transport": [
+    {"mode": "container_ship", "km": 16000, "description": "Bangladesh to UK port"},
+    {"mode": "truck", "km": 400, "description": "port to warehouse to shop"}
+  ]
+}

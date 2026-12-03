@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# Virtual environments: never commit these, they are rebuilt from requirements.txt
+.venv/
+venv/
+env/
+
+# Big raw downloads: rebuilt by scripts/build_factors.py
+data/raw/*.xlsx
+
+# Your own outputs
+*.out.csv
+results*.csv
+output/
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/

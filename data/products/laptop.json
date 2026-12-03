@@ -1,0 +1,17 @@
+{
+  "name": "Laptop",
+  "functional_unit": "1 laptop used in the UK for 4 years",
+  "materials": [
+    {"type": "electronics_it", "kg": 1.3},
+    {"type": "battery_li_ion", "kg": 0.3},
+    {"type": "aluminium", "kg": 0.3},
+    {"type": "cardboard", "kg": 0.5},
+    {"type": "plastic_film", "kg": 0.05}
+  ],
+  "transport": [
+    {"mode": "air_long_haul", "km": 9500, "description": "China to UK by air freight"},
+    {"mode": "truck", "km": 200, "description": "airport to warehouse"},
+    {"mode": "van", "km": 25, "description": "home delivery"}
+  ],
+  "use_phase": {"kwh_per_year": 40, "years": 4}
+}
