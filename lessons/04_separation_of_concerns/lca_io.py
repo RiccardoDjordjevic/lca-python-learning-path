@@ -32,7 +32,8 @@ def load_recipe(path: Path) -> dict:
 
 def write_breakdown_csv(path: Path, breakdown: dict[str, float]) -> None:
     """Write {material: kg CO2e} to a CSV file with a header row."""
-    # TODO: open `path` for writing (mode "w", newline=""), create csv.writer(handle),
-    #       write the header ["material", "kg_co2e"], then one row per material
-    #       with the value rounded to 4 decimals.
-    raise NotImplementedError("TODO: write_breakdown_csv")
+    with open(path, "w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["material", "kg_co2e"])
+        for material, emissions in breakdown.items():
+            writer.writerow([material, round(emissions, 4)])

@@ -18,11 +18,11 @@ def format_report(name: str, breakdown: dict[str, float]) -> str:
     total = calc.total_footprint(breakdown)
     percent = calc.shares(breakdown)
     lines = [f"Product: {name}"]
-    # TODO 1: for each material, biggest first, append a line like
-    #         "  steel                   25.78 kg CO2e  (68.3%)"
-    #         Hint: sorted(breakdown.items(), key=lambda item: -item[1])
-    # TODO 2: append the TOTAL line
-    # TODO 3: if breakdown is not empty, append f"  Hotspot: {calc.hotspot(breakdown)}"
+    for material, emissions in sorted(breakdown.items(), key=lambda item: -item[1]):
+        lines.append(f"  {material:<20} {emissions:8.2f} kg CO2e  ({percent[material]:4.1f}%)")
+    lines.append(f"  {'TOTAL':<20} {total:8.2f} kg CO2e")
+    if breakdown:
+        lines.append(f"  Hotspot: {calc.hotspot(breakdown)}")
     return "\n".join(lines)
 
 

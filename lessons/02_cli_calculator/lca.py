@@ -37,11 +37,13 @@ def calculate_footprint(material: str, mass_kg: float, factors: dict[str, float]
     Raises:
         ValueError: if the material is unknown or the mass is negative.
     """
-    # TODO 1: normalise the name (strip + lower)
-    # TODO 2: unknown material -> raise ValueError listing the known materials
-    # TODO 3: negative mass     -> raise ValueError mentioning "negative"
-    # TODO 4: return factor * mass
-    raise NotImplementedError("TODO: calculate_footprint")
+    key = material.strip().lower()
+    if key not in factors:
+        known = ", ".join(sorted(factors))
+        raise ValueError(f"Unknown material '{material}'. Known materials: {known}")
+    if mass_kg < 0:
+        raise ValueError(f"Mass cannot be negative (got {mass_kg})")
+    return factors[key] * mass_kg
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -49,8 +51,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Cradle-to-gate carbon footprint of a single material.",
     )
-    # TODO: add --material (a string), --mass (type=float) and --list (action="store_true")
-    #       Give each one a help="..." text.
+    parser.add_argument("--material", help="material name, e.g. steel")
+    parser.add_argument("--mass", type=float, help="mass in kg, e.g. 5")
+    parser.add_argument("--list", action="store_true", help="list known materials and exit")
     return parser
 
 
@@ -60,12 +63,22 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     factors = load_factors(DATA_FILE)
 
-    # TODO 1: if args.list: print every material with its factor, then return 0
-    # TODO 2: if --material or --mass is missing: parser.error("...")
-    # TODO 3: call calculate_footprint inside try/except ValueError:
-    #         on error print f"Error: {error}" and return 1
-    # TODO 4: print e.g. "5 kg of steel = 14.32 kg CO2e" and return 0
-    raise NotImplementedError("TODO: main")
+    if args.list:
+        for name in sorted(factors):
+            print(f"{name:<20} {factors[name]:>10.4f} kg CO2e/kg")
+        return 0
+
+    if args.material is None or args.mass is None:
+        parser.error("--material and --mass are both required (or use --list)")
+
+    try:
+        result = calculate_footprint(args.material, args.mass, factors)
+    except ValueError as error:
+        print(f"Error: {error}")
+        return 1
+
+    print(f"{args.mass:g} kg of {args.material} = {result:.2f} kg CO2e")
+    return 0
 
 
 if __name__ == "__main__":

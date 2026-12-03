@@ -28,7 +28,9 @@ class UnknownMaterialError(LCAError):
     """A material has no emission factor."""
 
     def __init__(self, material: str, known: list[str]):
-        # TODO: store `material` and `known` on self, then call super().__init__(message)
-        #       with a message such as:
-        #       "Unknown material 'x'. Run with --list to see the 29 known materials."
-        super().__init__(f"Unknown material '{material}'")
+        self.material = material
+        self.known = known
+        super().__init__(
+            f"Unknown material '{material}'. Run with --list to see the "
+            f"{len(known)} known materials."
+        )

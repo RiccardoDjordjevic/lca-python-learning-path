@@ -26,11 +26,12 @@ def load_factors(path: Path) -> dict[str, float]:
     Example of the returned value:
         {"steel": 2.8639, "aluminium": 9.1159, ...}
     """
-    # TODO 1: open `path` (use: with open(path, newline="", encoding="utf-8") as handle:)
-    # TODO 2: loop over csv.DictReader(handle); each row is a dict of strings
-    # TODO 3: store float(row["kg_co2e_per_kg"]) under the key row["material"]
-    # TODO 4: return the dict
-    raise NotImplementedError("TODO: load_factors")
+    factors: dict[str, float] = {}
+    with open(path, newline="", encoding="utf-8") as handle:
+        for row in csv.DictReader(handle):
+            # CSV values are always strings: convert the number explicitly.
+            factors[row["material"]] = float(row["kg_co2e_per_kg"])
+    return factors
 
 
 def get_factor(factors: dict[str, float], material: str) -> float:
@@ -40,14 +41,12 @@ def get_factor(factors: dict[str, float], material: str) -> float:
     variable. The function's inputs are all visible in its signature, so it
     is easy to understand and easy to test.
     """
-    # TODO: look up `material` in `factors`, ignoring case and surrounding spaces
-    raise NotImplementedError("TODO: get_factor")
+    return factors[material.strip().lower()]
 
 
 def calculate(factors: dict[str, float], material: str, mass_kg: float) -> float:
     """Return the cradle-to-gate footprint in kg CO2e for `mass_kg` of `material`."""
-    # TODO: reuse get_factor() and multiply by the mass
-    raise NotImplementedError("TODO: calculate")
+    return get_factor(factors, material) * mass_kg
 
 
 if __name__ == "__main__":

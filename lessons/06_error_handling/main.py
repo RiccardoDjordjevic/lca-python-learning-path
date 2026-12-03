@@ -56,12 +56,15 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     setup_logging(args.verbose)
 
-    # TODO: wrap the call below in try/except LCAError:
-    #   - print(f"Error: {error}", file=sys.stderr)
-    #   - log.debug("Details:", exc_info=True)
-    #   - return EXIT_USER_ERROR
-    # Do NOT catch Exception: real bugs should still crash with a traceback.
-    run(args.recipe, args.factors)
+    try:
+        run(args.recipe, args.factors)
+    except LCAError as error:
+        # Expected problems: short, friendly message, no traceback.
+        print(f"Error: {error}", file=sys.stderr)
+        log.debug("Details:", exc_info=True)
+        return EXIT_USER_ERROR
+    # Anything else (a bug) is NOT caught: Python prints a full traceback,
+    # which is exactly what a developer needs to fix it.
     return EXIT_OK
 
 

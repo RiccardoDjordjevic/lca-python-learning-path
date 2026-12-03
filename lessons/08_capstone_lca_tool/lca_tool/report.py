@@ -13,15 +13,20 @@ def hotspots(assessment: Assessment, top: int = 3) -> list[tuple[str, str, float
 
     Returns a list of (stage, item, kg CO2e), biggest first.
     """
-    # TODO: build a list of (stage name, item, value) from every stage's details,
-    #       sort it biggest first, and return the first `top` items.
-    raise NotImplementedError("TODO: hotspots")
+    items = [
+        (stage.stage, item, value)
+        for stage in assessment.stages
+        for item, value in stage.details.items()
+    ]
+    return sorted(items, key=lambda row: row[2], reverse=True)[:top]
 
 
 def stage_shares(assessment: Assessment) -> dict[str, float]:
     """Percentage of the total for each stage (0 for all if the total is 0)."""
-    # TODO: {stage name: percentage of the total}; 0.0 for every stage if the total is 0
-    raise NotImplementedError("TODO: stage_shares")
+    total = assessment.total_kg_co2e
+    return {
+        s.stage: (s.kg_co2e / total * 100 if total else 0.0) for s in assessment.stages
+    }
 
 
 def format_text(assessment: Assessment) -> str:

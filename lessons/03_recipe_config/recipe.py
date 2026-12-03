@@ -27,8 +27,8 @@ def load_factors(path: Path) -> dict[str, float]:
 
 def load_recipe(path: Path) -> dict:
     """Read a product recipe JSON file and return it as a Python dict."""
-    # TODO: open the file and return json.load(handle). Nothing else!
-    raise NotImplementedError("TODO: load_recipe")
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle)
 
 
 def calculate_footprint(material: str, mass_kg: float, factors: dict[str, float]) -> float:
@@ -46,16 +46,16 @@ def footprint_by_material(recipe: dict, factors: dict[str, float]) -> dict[str, 
 
     If the same material appears twice, the two lines are added together.
     """
-    # TODO: loop over recipe["materials"]; each line looks like {"type": "steel", "kg": 2.0}
-    #       Call calculate_footprint for each line and ADD the result into a dict.
-    #       Hint: breakdown.get(material, 0.0) returns 0.0 the first time.
-    raise NotImplementedError("TODO: footprint_by_material")
+    breakdown: dict[str, float] = {}
+    for line in recipe["materials"]:
+        emissions = calculate_footprint(line["type"], line["kg"], factors)
+        breakdown[line["type"]] = breakdown.get(line["type"], 0.0) + emissions
+    return breakdown
 
 
 def total_footprint(breakdown: dict[str, float]) -> float:
     """Sum of a breakdown dict."""
-    # TODO: one line
-    raise NotImplementedError("TODO: total_footprint")
+    return sum(breakdown.values())
 
 
 def main(argv: list[str] | None = None) -> int:

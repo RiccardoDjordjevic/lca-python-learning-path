@@ -37,13 +37,14 @@ def shares(breakdown: dict[str, float]) -> dict[str, float]:
 
     An all-zero breakdown returns 0% for everything instead of dividing by zero.
     """
-    # TODO: compute the total; if it is 0, return 0.0 for every material;
-    #       otherwise value / total * 100 for each material.
-    raise NotImplementedError("TODO: shares")
+    total = total_footprint(breakdown)
+    if total == 0:
+        return {material: 0.0 for material in breakdown}
+    return {material: value / total * 100 for material, value in breakdown.items()}
 
 
 def hotspot(breakdown: dict[str, float]) -> str:
     """Name of the material with the largest footprint (the 'hotspot')."""
-    # TODO: raise ValueError if `breakdown` is empty, otherwise return the material
-    #       with the biggest value. Hint: max(breakdown, key=breakdown.get)
-    raise NotImplementedError("TODO: hotspot")
+    if not breakdown:
+        raise ValueError("Cannot find the hotspot of an empty breakdown")
+    return max(breakdown, key=breakdown.get)

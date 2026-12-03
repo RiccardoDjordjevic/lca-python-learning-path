@@ -24,12 +24,18 @@ DEFAULT_FACTORS_FILE = REPO_ROOT / "data" / "emission_factors.csv"
 
 def load_factors(path: Path = DEFAULT_FACTORS_FILE) -> dict[str, float]:
     log.debug("Loading emission factors from %s", path)
-    # TODO: wrap this in try/except and re-raise as DataFileError:
-    #   FileNotFoundError      -> "Emission factor file not found: ..."
-    #   KeyError / ValueError  -> "... must have the columns 'material' and 'kg_co2e_per_kg' ..."
-    # Use `raise DataFileError(...) from error` to keep the original error attached.
-    with open(path, newline="", encoding="utf-8") as handle:
-        factors = {row["material"]: float(row["kg_co2e_per_kg"]) for row in csv.DictReader(handle)}
+    try:
+        with open(path, newline="", encoding="utf-8") as handle:
+            factors = {
+                row["material"]: float(row["kg_co2e_per_kg"]) for row in csv.DictReader(handle)
+            }
+    except FileNotFoundError as error:
+        raise DataFileError(f"Emission factor file not found: {path}") from error
+    except (KeyError, ValueError) as error:
+        raise DataFileError(
+            f"{path} must have the columns 'material' and 'kg_co2e_per_kg' with numeric "
+            f"factors ({error})"
+        ) from error
     log.debug("Loaded %d factors", len(factors))
     return factors
 
@@ -37,10 +43,15 @@ def load_factors(path: Path = DEFAULT_FACTORS_FILE) -> dict[str, float]:
 def load_recipe(path: Path) -> dict:
     """Read AND validate a recipe. Returns a dict that is guaranteed to be well-formed."""
     log.debug("Loading recipe from %s", path)
-    # TODO: catch FileNotFoundError and json.JSONDecodeError and re-raise as DataFileError.
-    #       For bad JSON include the line and column: error.lineno, error.colno, error.msg
-    with open(path, encoding="utf-8") as handle:
-        recipe = json.load(handle)
+    try:
+        with open(path, encoding="utf-8") as handle:
+            recipe = json.load(handle)
+    except FileNotFoundError as error:
+        raise DataFileError(f"Recipe file not found: {path}") from error
+    except json.JSONDecodeError as error:
+        raise DataFileError(
+            f"{path} is not valid JSON (line {error.lineno}, column {error.colno}): {error.msg}"
+        ) from error
     validate_recipe(recipe)
     return recipe
 
@@ -55,14 +66,29 @@ def validate_recipe(recipe: object) -> None:
         raise InvalidRecipeError("A recipe must be a JSON object: { ... }")
 
     problems: list[str] = []
-    # TODO 1: 'name' must be a non-empty string
-    # TODO 2: 'materials' must be a non-empty list
-    # TODO 3: for each line (use enumerate to get the index for the message "materials[0] ..."):
-    #         - it must be a dict with a string 'type'
-    #         - 'kg' missing          -> "materials[i] is missing 'kg' (the mass in kilograms)"
-    #         - 'kg' not a number     -> "materials[i] 'kg' must be a number, got ..."
-    #           (use isinstance(mass, Real) and remember: True is NOT a number here!)
-    #         - 'kg' negative         -> "materials[i] 'kg' cannot be negative, got ..."
+    if not isinstance(recipe.get("name"), str) or not recipe.get("name"):
+        problems.append("'name' must be a non-empty string")
+
+    materials = recipe.get("materials")
+    if not isinstance(materials, list) or not materials:
+        problems.append("'materials' must be a non-empty list")
+        materials = []
+
+    for index, line in enumerate(materials):
+        where = f"materials[{index}]"
+        if not isinstance(line, dict):
+            problems.append(f"{where} must be an object like {{\"type\": \"steel\", \"kg\": 1.0}}")
+            continue
+        if not isinstance(line.get("type"), str):
+            problems.append(f"{where} is missing 'type' (the material name)")
+        mass = line.get("kg")
+        # bool is a subclass of int in Python, so exclude it explicitly.
+        if mass is None:
+            problems.append(f"{where} is missing 'kg' (the mass in kilograms)")
+        elif not isinstance(mass, Real) or isinstance(mass, bool):
+            problems.append(f"{where} 'kg' must be a number, got {mass!r}")
+        elif mass < 0:
+            problems.append(f"{where} 'kg' cannot be negative, got {mass}")
 
     if problems:
         raise InvalidRecipeError("Invalid recipe:\n  - " + "\n  - ".join(problems))

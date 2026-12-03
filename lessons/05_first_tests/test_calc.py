@@ -24,36 +24,46 @@ FACTORS = {"steel": 2.0, "wood": 0.5, "glass": 1.4}
 
 def test_normal_case():
     """5 kg of steel at 2.0 kg CO2e/kg -> 10 kg CO2e."""
-    pytest.fail("TODO: replace this line with Arrange / Act / Assert")
+    assert calc.calculate_footprint("steel", 5, FACTORS) == pytest.approx(10.0)
 
 
 def test_edge_case_zero_mass():
     """0 kg of anything has a zero footprint (and must not crash)."""
-    pytest.fail("TODO")
+    assert calc.calculate_footprint("steel", 0, FACTORS) == 0
 
 
 def test_error_case_unknown_material():
     """An unknown material raises ValueError with a helpful message."""
-    pytest.fail("TODO: use `with pytest.raises(ValueError, match=...):`")
+    with pytest.raises(ValueError, match="unobtainium"):
+        calc.calculate_footprint("unobtainium", 1, FACTORS)
 
 
-# --- Stretch goals (delete a test if you decide to skip it) --------------------
+# --- Stretch goals -----------------------------------------------------------
 
 def test_negative_mass_is_rejected():
-    pytest.fail("TODO")
+    with pytest.raises(ValueError, match="negative"):
+        calc.calculate_footprint("steel", -1, FACTORS)
 
 
-# TODO: turn this into ONE test that runs at least 4 cases, using
-#       @pytest.mark.parametrize(("material", "mass", "expected"), [ ... ])
-#       Include a capitalised name ("Glass") and one with spaces (" wood ").
-def test_many_cases_at_once():
-    pytest.fail("TODO")
+@pytest.mark.parametrize(
+    ("material", "mass", "expected"),
+    [
+        ("steel", 1, 2.0),
+        ("wood", 10, 5.0),
+        ("Glass", 0.5, 0.7),   # capital letter on purpose
+        (" wood ", 2, 1.0),    # spaces on purpose
+    ],
+)
+def test_many_cases_at_once(material, mass, expected):
+    assert calc.calculate_footprint(material, mass, FACTORS) == pytest.approx(expected)
 
 
 def test_floats_need_approx():
-    """Show that 0.1 + 0.2 is not exactly 0.3, and that pytest.approx handles it."""
-    pytest.fail("TODO")
+    """0.1 + 0.2 is not exactly 0.3 in floating point. This is why we use approx."""
+    assert 0.1 + 0.2 != 0.3
+    assert 0.1 + 0.2 == pytest.approx(0.3)
 
 
 def test_footprint_by_material_sums_repeated_lines():
-    pytest.fail("TODO: two lines of 1 kg of wood -> {'wood': 1.0}")
+    recipe = {"materials": [{"type": "wood", "kg": 1}, {"type": "wood", "kg": 1}]}
+    assert calc.footprint_by_material(recipe, FACTORS) == pytest.approx({"wood": 1.0})

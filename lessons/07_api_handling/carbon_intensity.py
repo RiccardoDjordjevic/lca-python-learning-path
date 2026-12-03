@@ -47,12 +47,17 @@ def parse_intensity(payload: object) -> float:
     Prefer the measured 'actual' value; fall back to 'forecast' when 'actual'
     is null (it is null for the current half hour until it has been measured).
     """
-    # TODO 1: get payload["data"][0]["intensity"]; turn KeyError/IndexError/TypeError
-    #         into CarbonIntensityError (raise ... from error)
-    # TODO 2: use "actual", or "forecast" if "actual" is None
-    # TODO 3: if the value isn't a non-negative number, raise CarbonIntensityError
-    # TODO 4: return it as a float
-    raise NotImplementedError("TODO: parse_intensity")
+    try:
+        intensity = payload["data"][0]["intensity"]  # type: ignore[index]
+    except (KeyError, IndexError, TypeError) as error:
+        raise CarbonIntensityError(f"Unexpected response shape: {payload!r:.200}") from error
+
+    value = intensity.get("actual")
+    if value is None:
+        value = intensity.get("forecast")
+    if not isinstance(value, (int, float)) or value < 0:
+        raise CarbonIntensityError(f"No usable intensity value in {intensity!r}")
+    return float(value)
 
 
 def parse_regional_intensity(payload: object) -> tuple[str, float]:
@@ -102,15 +107,28 @@ def get_json(
 
     for attempt in range(1, attempts + 1):
         log.debug("GET %s (attempt %d/%d)", url, attempt, attempts)
-        # TODO 1: response = session.get(url, timeout=timeout, headers={"Accept": "application/json"})
-        #         catch requests.Timeout / requests.ConnectionError -> a retryable problem
-        # TODO 2: status 200 -> return response.json()
-        #         (a ValueError from .json() means the body wasn't JSON -> CarbonIntensityError)
-        # TODO 3: status 4xx -> raise RequestRejectedError(... error_message(response) ...) at once
-        # TODO 4: status 5xx -> a retryable problem
-        # TODO 5: retryable and this was the last attempt -> raise CarbonIntensityError
-        #         otherwise: sleep(backoff_s * 2 ** (attempt - 1)) and try again
-        raise NotImplementedError("TODO: get_json")
+        try:
+            response = session.get(url, timeout=timeout, headers={"Accept": "application/json"})
+        except (requests.Timeout, requests.ConnectionError) as error:
+            problem = f"Could not reach {url}: {error}"          # network: worth retrying
+        else:
+            if response.status_code == 200:
+                try:
+                    return response.json()
+                except ValueError as error:
+                    raise CarbonIntensityError(f"{url} did not return JSON") from error
+            if 400 <= response.status_code < 500:
+                # 4xx = OUR request is wrong. Sending it again won't help: fail now.
+                raise RequestRejectedError(
+                    f"Request rejected ({response.status_code}) by {url}: {error_message(response)}"
+                )
+            problem = f"Server error {response.status_code} from {url}"  # 5xx: worth retrying
+
+        if attempt == attempts:
+            raise CarbonIntensityError(f"{problem} (gave up after {attempts} attempts)")
+        wait = backoff_s * 2 ** (attempt - 1)  # 1s, 2s, 4s... "exponential backoff"
+        log.warning("Attempt %d failed (%s). Retrying in %.0fs", attempt, problem, wait)
+        sleep(wait)
 
     raise AssertionError("unreachable")  # the loop always returns or raises
 
@@ -140,8 +158,9 @@ def grid_factor_kg_per_kwh(
     average instead of crashing. A tool that is "worse but working" is usually
     better than one that is "perfect or dead". But TELL the user (the 'source' string)!
     """
-    # TODO: try fetch_intensity(session=session, **kwargs); convert grams -> kg;
-    #       return (value, "live (UK Carbon Intensity API)").
-    #       On CarbonIntensityError: log.warning(...) and
-    #       return (fallback_kg_per_kwh, "annual average (DESNZ 2025)")
-    raise NotImplementedError("TODO: grid_factor_kg_per_kwh")
+    try:
+        grams = fetch_intensity(session=session, **kwargs)
+        return grams / 1000, "live (UK Carbon Intensity API)"
+    except CarbonIntensityError as error:
+        log.warning("Live grid data unavailable (%s); using annual average", error)
+        return fallback_kg_per_kwh, "annual average (DESNZ 2025)"

@@ -29,18 +29,19 @@ def transport_stage(product: Product, db: FactorDatabase) -> StageResult:
     Each leg's details key is "<mode>: <description>" (or just the mode if
     there is no description), so the report shows WHICH leg is the problem.
     """
-    # TODO: tonnes = product mass / KG_PER_TONNE
-    #       for each leg: label = "mode: description" (or just mode if no description)
-    #                     emissions = tonnes * leg.km * db.transport_mode(leg.mode)
-    #       return StageResult("transport", details)
-    raise NotImplementedError("TODO: transport_stage")
+    tonnes = product.mass_kg / KG_PER_TONNE
+    details: dict[str, float] = {}
+    for leg in product.transport:
+        label = f"{leg.mode}: {leg.description}" if leg.description else leg.mode
+        details[label] = details.get(label, 0.0) + tonnes * leg.km * db.transport_mode(leg.mode)
+    return StageResult("transport", details)
 
 
 def use_stage(product: Product, grid_kg_per_kwh: float) -> StageResult:
     """Electricity used over the product's life x grid factor. Empty if no use phase."""
-    # TODO: no use phase -> StageResult("use", {})
-    #       otherwise    -> StageResult("use", {"electricity": total kWh * grid factor})
-    raise NotImplementedError("TODO: use_stage")
+    if product.use_phase is None:
+        return StageResult("use", {})
+    return StageResult("use", {"electricity": product.use_phase.total_kwh * grid_kg_per_kwh})
 
 
 def assess(
@@ -53,7 +54,11 @@ def assess(
 
     If no grid factor is given, use the annual average from the database.
     """
-    # TODO 1: if grid_kg_per_kwh is None, use db.electricity_kg_per_kwh
-    # TODO 2: run materials_stage, transport_stage, use_stage (in that order)
-    # TODO 3: return Assessment(product=..., stages=(...), grid_source=grid_source)
-    raise NotImplementedError("TODO: assess")
+    if grid_kg_per_kwh is None:
+        grid_kg_per_kwh = db.electricity_kg_per_kwh
+    stages = (
+        materials_stage(product, db),
+        transport_stage(product, db),
+        use_stage(product, grid_kg_per_kwh),
+    )
+    return Assessment(product=product, stages=stages, grid_source=grid_source)
